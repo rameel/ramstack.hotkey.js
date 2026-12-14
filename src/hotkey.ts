@@ -86,7 +86,8 @@ export function registerHotkey(
 
     const unregister = listen(target, eventName, function (this: EventTarget, e: KeyboardEvent) {
         if (!require_trusted || e.isTrusted) {
-            if (!(e.target as HTMLElement)?.closest("[data-hotkey-ignore]")) {
+            // The target is not an element for an event dispatched on a document or a window.
+            if (!(e.target as Element).closest?.("[data-hotkey-ignore]")) {
                 if (match_key(info, e)) {
                     if (control_keys.every(n => info[n as keyof Hotkey] === e[n as keyof KeyboardEvent])) {
                         once && unregister();
@@ -139,9 +140,12 @@ function match_key(info: Hotkey, e: KeyboardEvent): boolean {
     // doesn't name a Latin letter, and with Alt held the character comes from the Alt layer
     // (Option+L gives "@" on the German macOS layout, AltGr+Q gives "@" on the German Windows layout).
     // In both cases the letter falls back to its physical key, like digits, punctuation, and named keys.
+    //
+    // When an autofill suggestion is chosen, Chrome dispatches keydown as a plain Event
+    // without key and code: such an event takes the second branch and matches nothing.
     return info.key && !e.altKey && /^[\x20-\x7E]$/.test(e.key)
         ? info.key === e.key.toUpperCase()
-        : info.code === e.code.toUpperCase();
+        : info.code === e.code?.toUpperCase();
 }
 
 function listen(target: EventTarget, type: string, callback: EventListener | null, options?: AddEventListenerOptions | boolean | undefined): () => void {
