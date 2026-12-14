@@ -105,6 +105,13 @@ The combination of keys for the hotkey, e.g., `Ctrl + Alt + Delete`
 The hotkey description is case-insensitive. Spaces are not important. Standard key names are used.
 You can find them here [Key values for keyboard events](https://developer.mozilla.org/en-US/docs/Web/API/UI_Events/Keyboard_event_key_values).
 
+Letters follow the keyboard layout: `Ctrl + Z` is triggered by the key labeled Z, whether the layout is QWERTY,
+AZERTY, or Dvorak. If the key produces a non-ASCII character (for example, a Cyrillic letter) or Alt is held,
+a letter is matched by its position on the US QWERTY layout, so `Ctrl + B` also works with the Russian layout.
+Digits, punctuation, and other keys are always matched by their position on the US QWERTY layout.
+To bind a letter to a position regardless of the layout, use its
+[code](https://developer.mozilla.org/en-US/docs/Web/API/UI_Events/Keyboard_event_code_values), e.g. `Ctrl + KeyW`.
+
 In addition, there are also aliases for some key names:
 
 ```js

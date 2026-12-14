@@ -36,6 +36,7 @@ const control_keys: string[] = [
 
 interface Hotkey {
     code: string;
+    key: string;
     ctrlKey: boolean;
     altKey: boolean;
     shiftKey: boolean;
@@ -86,7 +87,7 @@ export function registerHotkey(
     const unregister = listen(target, eventName, function (this: EventTarget, e: KeyboardEvent) {
         if (!require_trusted || e.isTrusted) {
             if (!(e.target as HTMLElement)?.closest("[data-hotkey-ignore]")) {
-                if (info.code === e.code.toUpperCase()) {
+                if (match_key(info, e)) {
                     if (control_keys.every(n => info[n as keyof Hotkey] === e[n as keyof KeyboardEvent])) {
                         once && unregister();
                         handler.call(this, e);
@@ -111,13 +112,17 @@ function describe(hotkey: string): Hotkey {
             k.length || error_invalid_key(hotkey);
             k = k.toUpperCase();
 
-            data.code = /^[A-Z]$/.test(k) ? `KEY${k}`
-                      : /^[0-9]$/.test(k) ? `DIGIT${k}`
-                      : k;
+            const letter = /^[A-Z]$/.test(k);
+
+            data.key  = letter ? k : "";
+            data.code = letter
+                ? `KEY${k}`
+                : /^[0-9]$/.test(k) ? `DIGIT${k}` : k;
         }
         return data;
     }, {
         code: "",
+        key: "",
         ctrlKey: false,
         altKey: false,
         shiftKey: false,
@@ -126,6 +131,17 @@ function describe(hotkey: string): Hotkey {
 
     info.code || error_invalid_key(hotkey);
     return info;
+}
+
+function match_key(info: Hotkey, e: KeyboardEvent): boolean {
+    // A letter is matched by the character the layout produces, so it follows the key label
+    // on AZERTY, QWERTZ, or Dvorak. A character outside printable ASCII (Cyrillic, Greek, a dead key)
+    // doesn't name a Latin letter, and with Alt held the character comes from the Alt layer
+    // (Option+L gives "@" on the German macOS layout, AltGr+Q gives "@" on the German Windows layout).
+    // In both cases the letter falls back to its physical key, like digits, punctuation, and named keys.
+    return info.key && !e.altKey && /^[\x20-\x7E]$/.test(e.key)
+        ? info.key === e.key.toUpperCase()
+        : info.code === e.code.toUpperCase();
 }
 
 function listen(target: EventTarget, type: string, callback: EventListener | null, options?: AddEventListenerOptions | boolean | undefined): () => void {
