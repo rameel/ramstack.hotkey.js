@@ -107,12 +107,16 @@ Some keys have aliases:
 | `Break`                            | `Pause`                                           |
 | `Scroll`, `ScrLk`                  | `ScrollLock`                                      |
 | `PrtScr`                           | `PrintScreen`                                     |
+| `Control`                          | `Ctrl`                                            |
+| `Option`                           | `Alt`                                             |
 | `Win`, `Windows`, `Cmd`, `Command` | `Meta`                                            |
 | `,`                                | `Comma`                                           |
 | `.`                                | `Period`                                          |
 | `/`                                | `Slash`                                           |
 | `\`                                | `Backslash`                                       |
 | `;`                                | `Semicolon`                                       |
+| `'`                                | `Quote`                                           |
+| `-`                                | `Minus`                                           |
 | `=`                                | `Equal`                                           |
 | `` ` ``                            | `Backquote`                                       |
 | `[`                                | `BracketLeft`                                     |
