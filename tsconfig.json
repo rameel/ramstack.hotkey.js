@@ -1,10 +1,11 @@
 {
   "compilerOptions": {
     "target": "ES2020",
-    "module": "ES2020",
+    "module": "esnext",
+    "moduleResolution": "bundler",
     "strict": true,
     "declaration": true,
-    "declarationDir": "./dist/types"
+    "isolatedDeclarations": true
   },
   "files": [
     "src/hotkey.ts"
