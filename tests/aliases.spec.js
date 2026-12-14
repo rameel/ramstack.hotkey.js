@@ -198,3 +198,72 @@ test("should trigger when using 'Ctrl+[' literal character alias", async ({ page
     const triggered = await page.evaluate(() => window.hotkeyTriggered);
     expect(triggered).toBe(true);
 });
+
+test("should trigger when using 'Ctrl+'' literal character alias", async ({ page }) => {
+    await page.evaluate(() => {
+        window.registerHotkey(document, "Ctrl+'", () => {
+            window.hotkeyTriggered = true;
+        });
+    });
+
+    await page.keyboard.down("Control");
+    await page.keyboard.down("'");
+
+    const triggered = await page.evaluate(() => window.hotkeyTriggered);
+    expect(triggered).toBe(true);
+});
+
+test("should trigger when using 'Ctrl+-' literal character alias", async ({ page }) => {
+    await page.evaluate(() => {
+        window.registerHotkey(document, "Ctrl+-", () => {
+            window.hotkeyTriggered = true;
+        });
+    });
+
+    await page.keyboard.down("Control");
+    await page.keyboard.down("-");
+
+    const triggered = await page.evaluate(() => window.hotkeyTriggered);
+    expect(triggered).toBe(true);
+});
+
+test("should trigger when using 'Control' alias for Ctrl", async ({ page }) => {
+    await page.evaluate(() => {
+        window.registerHotkey(document, "Control+K", () => {
+            window.hotkeyTriggered = true;
+        });
+    });
+
+    await page.keyboard.down("Control");
+    await page.keyboard.down("K");
+
+    const triggered = await page.evaluate(() => window.hotkeyTriggered);
+    expect(triggered).toBe(true);
+});
+
+test("should not trigger without Ctrl when using 'Control' alias", async ({ page }) => {
+    await page.evaluate(() => {
+        window.registerHotkey(document, "Control+K", () => {
+            window.hotkeyTriggered = true;
+        });
+    });
+
+    await page.keyboard.press("K");
+
+    const triggered = await page.evaluate(() => window.hotkeyTriggered);
+    expect(triggered).toBe(false);
+});
+
+test("should trigger when using 'Option' alias for Alt", async ({ page }) => {
+    await page.evaluate(() => {
+        window.registerHotkey(document, "Option+K", () => {
+            window.hotkeyTriggered = true;
+        });
+    });
+
+    await page.keyboard.down("Alt");
+    await page.keyboard.down("K");
+
+    const triggered = await page.evaluate(() => window.hotkeyTriggered);
+    expect(triggered).toBe(true);
+});

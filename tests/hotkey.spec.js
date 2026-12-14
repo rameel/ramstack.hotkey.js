@@ -523,3 +523,19 @@ test("should ignore keydown events without key and code", async ({ page }) => {
     expect(errors).toEqual([]);
     expect(triggered).toBe(false);
 });
+
+test("should throw when hotkey has more than one key", async ({ page }) => {
+    await expect(page.evaluate(() => {
+        window.registerHotkey(document, "Ctrl+A+B", () => {
+            window.hotkeyTriggered = true;
+        });
+    })).rejects.toThrow("Invalid hotkey: 'Ctrl+A+B'");
+});
+
+test("should throw when hotkey has a misspelled modifier", async ({ page }) => {
+    await expect(page.evaluate(() => {
+        window.registerHotkey(document, "Ctlr+K", () => {
+            window.hotkeyTriggered = true;
+        });
+    })).rejects.toThrow("Invalid hotkey: 'Ctlr+K'");
+});
