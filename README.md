@@ -2,22 +2,26 @@
 [![NPM](https://img.shields.io/npm/v/@ramstack/hotkey)](https://www.npmjs.com/package/@ramstack/hotkey)
 [![MIT](https://img.shields.io/github/license/rameel/ramstack.hotkey.js)](https://github.com/rameel/ramstack.hotkey.js/blob/main/LICENSE)
 
-The `@ramstack/hotkey` package is a very small and lightweight library for handling hotkeys.
-The library weighs around 1.3KB and approximately 800 bytes when gzipped.
+`@ramstack/hotkey` is a small library for handling keyboard shortcuts in the browser.
+It has no dependencies and is less than 1 KB minified and gzipped.
 
 ## Installation
 
-### Using via NPM
+### npm
 ```sh
-npm install --save @ramstack/hotkey
+npm install @ramstack/hotkey
 ```
 
-### Using via CDN
+```js
+import { registerHotkey } from "@ramstack/hotkey";
+```
+
+### CDN
 ```html
 <script src="https://cdn.jsdelivr.net/npm/@ramstack/hotkey@1/dist/hotkey.min.js"></script>
 ```
 
-### Using ES module build
+The script defines `registerHotkey` as a global function. The ES module build is also available:
 
 ```html
 <script type="module">
@@ -26,189 +30,155 @@ npm install --save @ramstack/hotkey
 ```
 
 ## Quick start
-You can specify either the element itself or its selector as the target for key events.
-For global listening across the entire page, use `window` or `document`.
-
 ```js
 registerHotkey("#app", "Ctrl + K", e => {
-  e.preventDefault();
-  console.log("Search...");
+    e.preventDefault();
+    console.log("Search...");
 });
 ```
-The function returns a cleanup function that allows you to unsubscribe from event listening.
+
+The first argument is the element that handles the hotkey, or a CSS selector for it.
+Use `window` or `document` to handle the hotkey on the whole page.
+
+`registerHotkey` returns a function that removes the hotkey:
 
 ```js
-const cleanup = registerHotkey(...);
-...
+const cleanup = registerHotkey(document, "Esc", () => {
+    console.log("Closing...");
+});
 
-// Unregister the hotkey when they are no longer needed
+// Remove the hotkey when it is no longer needed
 cleanup();
 ```
 
 ### Exclude elements from hotkey handling
+Hotkeys also trigger while the user types in a text field inside the target.
+To skip an element, add the `data-hotkey-ignore` attribute to it:
 
-If you wish to prevent hotkey handling on certain elements, add the `data-hotkey-ignore` attribute
-to the respective element.
 ```html
 <div id="app">
-    ...
-    <!-- Ignoring hotkeys on the input element -->
-    <input type="text" data-hotkey-ignore>
+  ...
+  <!-- Hotkeys are not handled in this input -->
+  <input type="text" data-hotkey-ignore>
 </div>
 ```
 
-Alternatively, apply it to the parent if you want to exclude
-an entire group of elements at once.
+The attribute applies to all descendants of the element, so you can exclude a group of elements at once:
+
 ```html
 <div id="app">
+  ...
+  <!-- Hotkeys are not handled in this form -->
+  <form data-hotkey-ignore>
     ...
-    <!-- Ignoring hotkeys on form elements -->
-    <form data-hotkey-ignore>
-        ...
-    </form>
+  </form>
 </div>
 ```
 
-## API
+## Hotkey format
+A hotkey consists of modifiers and one key joined with `+`, such as `Ctrl + Shift + K`.
+Names are case-insensitive, and spaces are ignored.
 
-```ts
-/**
- * Registers a hotkey on the specified target element.
- *
- * @param {EventTarget | string} target - The target element on which the hotkey will be registered.
- * @param {string} hotkey - The combination of keys for the hotkey, e.g., "Ctrl+Alt+Delete".
- * @param {(e: KeyboardEvent) => void} handler - The function to be called when the hotkey is triggered.
- * @param {string} [eventName="keydown"] - The name of the event to listen for (default is "keydown").
- * @param {HotkeyEventListenerOptions | boolean | undefined} [options] - Additional options for the event listener.
- *
- * @returns {() => void} - A function to unregister the hotkey.
- */
-function registerHotkey(
-    target: EventTarget | string,
-    hotkey: string,
-    handler: (e: KeyboardEvent) => void,
-    eventName?: string,
-    options?: HotkeyEventListenerOptions | boolean | undefined): () => void;
-```
-**Parameters**
+- Modifiers: `Ctrl`, `Alt`, `Shift`, and `Meta`. `Meta` is the Windows key on Windows and Command on macOS.
+- Letters `A`–`Z`.
+- Digits `0`–`9` of the main keyboard. The numeric keypad keys have their own codes, such as `Numpad1`.
+- Other keys by their [code](https://developer.mozilla.org/en-US/docs/Web/API/UI_Events/Keyboard_event_code_values):
+  `Enter`, `Space`, `Tab`, `Backspace`, `ArrowUp`, `F1`, `Minus`, `Quote`, and so on.
 
-#### target (required)
-The target element on which the hotkey will be registered. Use `window` or `document` for global hotkeys.
-```js
-registerHotkey(window, "Win + PgUp", e => {
-    console.log("Do something");
-});
-```
-
-#### hotkey (required)
-The combination of keys for the hotkey, e.g., `Ctrl + Alt + Delete`
-The hotkey description is case-insensitive. Spaces are not important. Standard key names are used.
-You can find them here [Key values for keyboard events](https://developer.mozilla.org/en-US/docs/Web/API/UI_Events/Keyboard_event_key_values).
+Modifiers must match exactly: `Ctrl + K` doesn't trigger when Shift is also held. So a character typed with Shift needs
+Shift in the hotkey: on the US layout, `?` is `Shift + /`. The `+` sign separates keys, so the key with `=` and `+`
+is written as `=` or `Equal`.
 
 Letters follow the keyboard layout: `Ctrl + Z` is triggered by the key labeled Z, whether the layout is QWERTY,
 AZERTY, or Dvorak. If the key produces a non-ASCII character (for example, a Cyrillic letter) or Alt is held,
 a letter is matched by its position on the US QWERTY layout, so `Ctrl + B` also works with the Russian layout.
 Digits, punctuation, and other keys are always matched by their position on the US QWERTY layout.
-To bind a letter to a position regardless of the layout, use its
-[code](https://developer.mozilla.org/en-US/docs/Web/API/UI_Events/Keyboard_event_code_values), e.g. `Ctrl + KeyW`.
+To bind a letter to a position regardless of the layout, use its code, such as `Ctrl + KeyW`.
 
-In addition, there are also aliases for some key names:
+Some keys have aliases:
 
-```js
-const aliases: Record<string, string> = {
-    "esc"     : "escape",
-    "ins"     : "insert",
-    "del"     : "delete",
-    "up"      : "arrowup",
-    "down"    : "arrowdown",
-    "right"   : "arrowright",
-    "left"    : "arrowleft",
-    "pgup"    : "pageup",
-    "pgdn"    : "pagedown",
-    "break"   : "pause",
-    "scroll"  : "scrolllock",
-    "scrlk"   : "scrolllock",
-    "prtscr"  : "printscreen",
-    "win"     : "meta",
-    "windows" : "meta",
-    "cmd"     : "meta",
-    "command" : "meta",
-    ","       : "comma",
-    "."       : "period",
-    "/"       : "slash",
-    "\\"      : "backslash",
-    ";"       : "semicolon",
-    "="       : "equal",
-    "`"       : "backquote",
-    "]"       : "bracketright",
-    "["       : "bracketleft",
-};
+| Alias                              | Key                                               |
+|------------------------------------|---------------------------------------------------|
+| `Esc`                              | `Escape`                                          |
+| `Ins`                              | `Insert`                                          |
+| `Del`                              | `Delete`                                          |
+| `Up`, `Down`, `Left`, `Right`      | `ArrowUp`, `ArrowDown`, `ArrowLeft`, `ArrowRight` |
+| `PgUp`, `PgDn`                     | `PageUp`, `PageDown`                              |
+| `Break`                            | `Pause`                                           |
+| `Scroll`, `ScrLk`                  | `ScrollLock`                                      |
+| `PrtScr`                           | `PrintScreen`                                     |
+| `Win`, `Windows`, `Cmd`, `Command` | `Meta`                                            |
+| `,`                                | `Comma`                                           |
+| `.`                                | `Period`                                          |
+| `/`                                | `Slash`                                           |
+| `\`                                | `Backslash`                                       |
+| `;`                                | `Semicolon`                                       |
+| `=`                                | `Equal`                                           |
+| `` ` ``                            | `Backquote`                                       |
+| `[`                                | `BracketLeft`                                     |
+| `]`                                | `BracketRight`                                    |
+
+## API
+```ts
+function registerHotkey(
+    target: EventTarget | string,
+    hotkey: string,
+    handler: (e: KeyboardEvent) => void,
+    eventName?: string,
+    options?: HotkeyEventListenerOptions | boolean): () => void;
 ```
 
-#### handler (required)
-The function to be called when the hotkey is triggered.
+### target
+The element on which the hotkey is registered, or a CSS selector for it. For a selector, the first matching element
+is used, and `registerHotkey` throws if there is none. Use `window` or `document` for hotkeys on the whole page.
 
-The value of `this` inside the handler will be a reference to the element.
-It will be the same as the value of the `currentTarget` property of the event argument that is passed to the handler.
+### hotkey
+The key combination, such as `Ctrl + K`. See [Hotkey format](#hotkey-format).
 
-```js
-registerHotkey("#el", "Ctrl + K", function(e) {
-    console.log(e.currentTarget === this); // logs true
-});
-```
-As a reminder, arrow functions do not have their own this context.
-```js
-registerHotkey("#el", "Ctrl + K", e => {
-    console.log(e.currentTarget === this); // logs false
-});
-```
-
-#### eventName (optional, default: 'keydown')
-The name of the event to listen for.
-You can subscribe to events on `keydown` (used by default) or `keyup`.
+### handler
+The function called when the hotkey is triggered, with the `KeyboardEvent` as its argument.
+In a regular function, `this` is the element the hotkey is registered on, the same as `e.currentTarget`.
+Arrow functions don't have their own `this`.
 
 ```js
-registerHotkey(window, "Ctrl + Up", e => {
+registerHotkey("#editor", "Ctrl + B", function (e) {
     e.preventDefault();
-    ...
+    console.log(this === e.currentTarget); // true
+});
+```
+
+### eventName
+The event to listen for: `keydown` (default) or `keyup`. The browser performs the default action of a shortcut,
+such as saving the page on `Ctrl + S`, on `keydown`, so `e.preventDefault()` can cancel it only in a `keydown` handler.
+
+```js
+registerHotkey(document, "Esc", () => {
+    console.log("Closing...");
 }, "keyup");
 ```
 
-#### options (optional)
-Additional options for the event listener. See [Options](https://developer.mozilla.org/en-US/docs/Web/API/EventTarget/addEventListener#options).
+### options
+The [options](https://developer.mozilla.org/en-US/docs/Web/API/EventTarget/addEventListener#options) for
+`addEventListener`, or a boolean for `capture`. `capture` and `passive` are passed to `addEventListener` as is.
 
-```ts
-/**
- * Extended options for hotkey event listeners.
- */
-export interface HotkeyEventListenerOptions extends AddEventListenerOptions {
-    /**
-     * If specified, ensures that only trusted events are handled.
-     */
-    trusted?: boolean;
-}
-```
-The `trusted` option ensures that only events marked as trusted are handled.
-This can help prevent synthetic or untrusted events from triggering hotkeys.
+- `once`: remove the hotkey after it triggers for the first time. Unlike the native option, other keys don't remove it.
+- `signal`: remove the hotkey when the `AbortSignal` is aborted.
+- `trusted`: handle only trusted events, those generated by the user rather than dispatched by a script.
 
 ```js
-registerHotkey(window, "Ctrl + S", e => {
+const controller = new AbortController();
+
+registerHotkey(document, "Ctrl + S", e => {
     e.preventDefault();
     console.log("Saving...");
-}, "keydown", { trusted: true });
+}, "keydown", { trusted: true, signal: controller.signal });
+
+// Remove the hotkey
+controller.abort();
 ```
-In this example, the hotkey will only trigger for events that are marked as trusted, preventing manually dispatched or synthetic events from interfering.
 
-#### Returns
-A function that, when called, unregisters the hotkey.
-
-```js
-const cleanup = registerHotkey(...);
-...
-
-// Unregister the hotkey when they are no longer needed
-cleanup();
-```
+### Returns
+A function that removes the hotkey.
 
 ## Contributions
 Bug reports and contributions are welcome.
