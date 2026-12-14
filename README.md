@@ -77,7 +77,8 @@ The attribute applies to all descendants of the element, so you can exclude a gr
 
 ## Hotkey format
 A hotkey consists of modifiers and one key joined with `+`, such as `Ctrl + Shift + K`.
-Names are case-insensitive, and spaces are ignored.
+Names are case-insensitive, and spaces are ignored. `registerHotkey` throws if the hotkey has no key or more than one,
+for example, because of a misspelled modifier.
 
 - Modifiers: `Ctrl`, `Alt`, `Shift`, and `Meta`. `Meta` is the Windows key on Windows and Command on macOS.
 - Letters `A`–`Z`.

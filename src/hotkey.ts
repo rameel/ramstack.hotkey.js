@@ -114,7 +114,9 @@ function describe(hotkey: string): Hotkey {
             data[`${k}Key`] = true;
         }
         else {
-            k.length || error_invalid_key(hotkey);
+            // A second key means a typo or an unknown modifier name, as in "Ctlr + K":
+            // without the check, it would silently become "K".
+            (k.length && !data.code) || error_invalid_key(hotkey);
             k = k.toUpperCase();
 
             const letter = /^[A-Z]$/.test(k);
