@@ -18,14 +18,14 @@ import { registerHotkey } from "@ramstack/hotkey";
 
 ### CDN
 ```html
-<script src="https://cdn.jsdelivr.net/npm/@ramstack/hotkey@1/dist/hotkey.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@ramstack/hotkey@2/dist/hotkey.min.js"></script>
 ```
 
 The script defines `registerHotkey` as a global function. The ES module build is also available:
 
 ```html
 <script type="module">
-  import { registerHotkey } from "https://cdn.jsdelivr.net/npm/@ramstack/hotkey@1/dist/hotkey.esm.min.js";
+  import { registerHotkey } from "https://cdn.jsdelivr.net/npm/@ramstack/hotkey@2/dist/hotkey.esm.min.js";
 </script>
 ```
 
