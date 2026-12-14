@@ -94,8 +94,10 @@ export function registerHotkey(
             if (!(e.target as Element).closest?.("[data-hotkey-ignore]")) {
                 if (match_key(info, e)) {
                     if (control_keys.every(n => info[n as keyof Hotkey] === e[n as keyof KeyboardEvent])) {
-                        once && unregister();
-                        handler.call(this, e);
+                        if (!is_typing(e, this)) {
+                            once && unregister();
+                            handler.call(this, e);
+                        }
                     }
                 }
             }
@@ -152,6 +154,25 @@ function match_key(info: Hotkey, e: KeyboardEvent): boolean {
     return info.key && !e.altKey && /^[\x20-\x7E]$/.test(e.key)
         ? info.key === e.key.toUpperCase()
         : info.code === e.code?.toUpperCase();
+}
+
+function is_typing(e: KeyboardEvent, current: EventTarget): boolean {
+    // composedPath() finds a text field inside a shadow root, where e.target is the host.
+    const el = e.composedPath()[0] as Element;
+
+    // Without Ctrl, Alt, or Meta, a key that produces a character, a dead key,
+    // or a key that goes to an IME composition types text.
+    //
+    // A hotkey registered on the text field itself, or on the host of a shadow root that contains it,
+    // is meant for it, such as "," that completes a tag in a tag input.
+    //
+    // :read-write matches an input that takes text, a textarea, and a contenteditable element, unless
+    // they are read-only or disabled. A select element also takes typed characters: it selects the option
+    // that starts with them.
+    return !(e.ctrlKey || e.altKey || e.metaKey)
+        && (e.isComposing || /^(.|Dead|Process)$/.test(e.key))
+        && e.target !== current
+        && el.matches?.(":read-write, select");
 }
 
 function listen(target: EventTarget, type: string, callback: EventListener | null, options?: AddEventListenerOptions | boolean | undefined): () => void {

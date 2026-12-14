@@ -3,7 +3,7 @@
 [![MIT](https://img.shields.io/github/license/rameel/ramstack.hotkey.js)](https://github.com/rameel/ramstack.hotkey.js/blob/main/LICENSE)
 
 `@ramstack/hotkey` is a small library for handling keyboard shortcuts in the browser.
-It has no dependencies and is less than 1 KB minified and gzipped.
+It has no dependencies and is about 1 KB minified and gzipped.
 
 ## Installation
 
@@ -51,9 +51,24 @@ const cleanup = registerHotkey(document, "Esc", () => {
 cleanup();
 ```
 
+### Text fields
+A hotkey without Ctrl, Alt, or Meta on a key that types a character, such as `R`, `Shift + R`, `/`, or `Space`,
+doesn't trigger while the user types in a text field: an `input` that takes text, a `textarea`, a `select`,
+or a `contenteditable` element. Read-only fields don't count. Such a hotkey still triggers when it is registered
+on the text field itself:
+
+```js
+// Completes a tag when the user types a comma
+registerHotkey("#tags", ",", e => {
+    e.preventDefault();
+    console.log("Adding a tag...");
+});
+```
+
+Other hotkeys, such as `Ctrl + K`, `Esc`, or `Enter`, trigger in text fields too.
+
 ### Exclude elements from hotkey handling
-Hotkeys also trigger while the user types in a text field inside the target.
-To skip an element, add the `data-hotkey-ignore` attribute to it:
+To skip hotkeys in an element, add the `data-hotkey-ignore` attribute to it:
 
 ```html
 <div id="app">
