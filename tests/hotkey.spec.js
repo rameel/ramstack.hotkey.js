@@ -467,3 +467,59 @@ test("should not trigger when AbortSignal is already aborted", async ({ page }) 
     const count = await page.evaluate(() => window.hotkeyCount);
     expect(count).toBe(0);
 });
+
+test("should trigger on events dispatched on document", async ({ page }) => {
+    await page.evaluate(() => {
+        window.registerHotkey(document, "Ctrl + K", () => {
+            window.hotkeyTriggered = true;
+        });
+
+        document.dispatchEvent(new KeyboardEvent("keydown", {
+            key: "k",
+            code: "KeyK",
+            ctrlKey: true
+        }));
+    });
+
+    const triggered = await page.evaluate(() => window.hotkeyTriggered);
+    expect(triggered).toBe(true);
+});
+
+test("should trigger on events dispatched on window", async ({ page }) => {
+    await page.evaluate(() => {
+        window.registerHotkey(window, "Ctrl + K", () => {
+            window.hotkeyTriggered = true;
+        });
+
+        window.dispatchEvent(new KeyboardEvent("keydown", {
+            key: "k",
+            code: "KeyK",
+            ctrlKey: true
+        }));
+    });
+
+    const triggered = await page.evaluate(() => window.hotkeyTriggered);
+    expect(triggered).toBe(true);
+});
+
+test("should ignore keydown events without key and code", async ({ page }) => {
+    // Chrome dispatches such an event when an autofill suggestion is chosen.
+    const errors = await page.evaluate(() => {
+        const errors = [];
+        window.addEventListener("error", e => errors.push(e.message));
+
+        window.registerHotkey(document, "Ctrl + K", () => {
+            window.hotkeyTriggered = true;
+        });
+        window.registerHotkey(document, "Esc", () => {
+            window.hotkeyTriggered = true;
+        });
+
+        document.getElementById("text").dispatchEvent(new Event("keydown", { bubbles: true }));
+        return errors;
+    });
+
+    const triggered = await page.evaluate(() => window.hotkeyTriggered);
+    expect(errors).toEqual([]);
+    expect(triggered).toBe(false);
+});
